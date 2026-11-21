@@ -87,6 +87,17 @@ class DevServiceProvider extends ServiceProvider
             // Organization-Modul nicht geladen
         }
 
+        // ImpactSource registrieren (Wirkung im people-Modul, loose Kopplung).
+        // DevImpactSource erbt von einer people-Klasse → nur instanziieren, wenn people da ist.
+        try {
+            if (class_exists(\Platform\People\Support\ImpactSourceBase::class)) {
+                resolve(\Platform\People\Services\ImpactSourceRegistry::class)
+                    ->register(new \Platform\Dev\People\DevImpactSource());
+            }
+        } catch (\Throwable $e) {
+            // people-Modul nicht geladen
+        }
+
         $this->registerLivewireComponents();
         $this->registerTools();
         $this->registerObservers();
