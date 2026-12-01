@@ -6,14 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Route;
 use Platform\ActivityLog\Traits\LogsActivity;
+use Platform\Core\Contracts\HasDisplayName;
+use Platform\Core\Contracts\MeetingHost;
 use Platform\Core\Models\Concerns\HasEntityLinks;
 use Platform\Core\Traits\HasTags;
 use Platform\Organization\Contracts\HasChildContextRelations;
 use Platform\Organization\Traits\HasTimeEntries;
 use Symfony\Component\Uid\UuidV7;
 
-class DevPackage extends Model implements HasChildContextRelations
+class DevPackage extends Model implements HasChildContextRelations, HasDisplayName, MeetingHost
 {
     use SoftDeletes, LogsActivity, HasEntityLinks, HasTags, HasTimeEntries;
 
@@ -55,6 +58,30 @@ class DevPackage extends Model implements HasChildContextRelations
                 $model->uuid = $uuid;
             }
         });
+    }
+
+    public function getDisplayName(): ?string
+    {
+        return $this->name;
+    }
+
+    // ── MeetingHost: an einem Package hängen Meetings (worum geht's). ─────────
+
+    public function meetingHostIcon(): ?string
+    {
+        return 'cube';
+    }
+
+    public function meetingHostUrl(): ?string
+    {
+        return Route::has('dev.packages.show')
+            ? route('dev.packages.show', $this)
+            : null;
+    }
+
+    public function meetingHostTypeLabel(): ?string
+    {
+        return 'Package';
     }
 
     public function team(): BelongsTo

@@ -228,6 +228,11 @@ class Show extends Component
             'source' => 'dev.package.view',
             'recipients' => array_filter([$this->package->user_in_charge_id]),
             'capabilities' => ['manage_channels' => true, 'threads' => false],
+            // Meetings hängen am Package (gathering, lose gekoppelt) — Reiter im Kontext-Panel.
+            // Nur anbieten, wenn das Modul installiert ist.
+            'apps' => class_exists(\Platform\Gathering\Terminal\MeetingsPanelApp::class)
+                ? ['meetings' => true]
+                : [],
             'meta' => [
                 'status' => $this->package->status,
                 'github_repo' => $this->package->github_repo_full_name,
