@@ -91,6 +91,80 @@ class DevFeatureRequestService
     }
 
     /**
+     * Recent feature-request issues of a package, newest first, as plain arrays
+     * so in-process callers (core Feature tab) stay decoupled from DevIssue.
+     *
+     * Each row: id, title, type (bug|change|ui|idea|null), labels[], priority,
+     *   state (inbox|building|waiting|done), state_label, done, created_at (ISO),
+     *   agent_branch, agent_summary.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentForPackage(DevPackage $package, int $limit = 12): array
+    {
+        $board = $package->boards()->where('type', 'inbox')->first();
+        if (!$board) {
+            return [];
+        }
+
+        return DevIssue::where('dev_board_id', $board->id)
+            ->whereJsonContains('labels', 'feature-request')
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (DevIssue $i) => $this->toRow($i))
+            ->all();
+    }
+
+    /** Known request types (mirrors the core Feature tab); used to pull the type off an issue's labels. */
+    private const TYPES = ['bug', 'change', 'ui', 'idea'];
+
+    /** Shape one issue into a decoupled row with a derived lifecycle state. */
+    private function toRow(DevIssue $issue): array
+    {
+        $labels = (array) ($issue->labels ?? []);
+        $type = null;
+        foreach (self::TYPES as $t) {
+            if (in_array($t, $labels, true)) {
+                $type = $t;
+                break;
+            }
+        }
+
+        [$state, $stateLabel] = $this->deriveState($issue);
+
+        return [
+            'id' => $issue->id,
+            'title' => $issue->title,
+            'type' => $type,
+            'labels' => array_values(array_diff($labels, ['feature-request'])),
+            'priority' => $issue->priority?->value ?? 'normal',
+            'state' => $state,
+            'state_label' => $stateLabel,
+            'done' => (bool) $issue->is_done,
+            'created_at' => optional($issue->created_at)->toIso8601String(),
+            'agent_branch' => $issue->agent_branch,
+            'agent_summary' => $issue->agent_summary,
+        ];
+    }
+
+    /** @return array{0:string,1:string} [state, label] */
+    private function deriveState(DevIssue $issue): array
+    {
+        if ($issue->is_done || $issue->status === 'closed' || $issue->agent_completed_at) {
+            return ['done', 'erledigt'];
+        }
+        if ($issue->agent_waiting_at) {
+            return ['waiting', 'Agent wartet'];
+        }
+        if ($issue->agent_locked_at) {
+            return ['building', 'Agent baut'];
+        }
+
+        return ['inbox', 'Inbox'];
+    }
+
+    /**
      * Create a feature-request issue on the package's inbox board.
      *
      * $data keys: title (required), description, priority, story_points,
