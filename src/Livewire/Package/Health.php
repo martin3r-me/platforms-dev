@@ -61,12 +61,19 @@ class Health extends Component
                 'story_points_open', 'story_points_done',
             ]);
 
+        $readiness = app(\Platform\Dev\Services\DevMaturityService::class)->readiness(
+            $this->package,
+            $latest?->health_score,
+            $latest?->confidence_score,
+        );
+
         return view('dev::livewire.package.health', [
             'package' => $this->package,
             'latest' => $latest,
             'trend' => $trend,
             'trendFrom' => $from,
             'trendTo' => $to,
+            'readiness' => $readiness,
         ]);
     }
 }

@@ -71,6 +71,39 @@
     <div class="flex-1 min-h-0 overflow-y-auto bg-[var(--ui-muted-5)]">
         <div class="w-full px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
+        {{-- Reifegrad: deklariert vs. gemessen (beratend, ändert nie das Verhalten) --}}
+        @php
+            $rd = $readiness;
+            $deltaTone = [
+                'aligned'    => ['bg' => 'bg-emerald-50', 'border' => 'border-emerald-200', 'fg' => 'text-emerald-700', 'icon' => 'heroicon-o-check-circle'],
+                'promote'    => ['bg' => 'bg-sky-50',     'border' => 'border-sky-200',     'fg' => 'text-sky-700',     'icon' => 'heroicon-o-arrow-trending-up'],
+                'demote'     => ['bg' => 'bg-rose-50',    'border' => 'border-rose-200',    'fg' => 'text-rose-700',    'icon' => 'heroicon-o-arrow-trending-down'],
+                'undeclared' => ['bg' => 'bg-amber-50',   'border' => 'border-amber-200',   'fg' => 'text-amber-700',   'icon' => 'heroicon-o-question-mark-circle'],
+                'hold'       => ['bg' => 'bg-zinc-50',    'border' => 'border-zinc-200',    'fg' => 'text-zinc-600',    'icon' => 'heroicon-o-lock-closed'],
+                'no_data'    => ['bg' => 'bg-zinc-50',    'border' => 'border-zinc-200',    'fg' => 'text-zinc-500',    'icon' => 'heroicon-o-minus-circle'],
+            ];
+            $dt = $deltaTone[$rd['delta']] ?? $deltaTone['no_data'];
+        @endphp
+        <div class="rounded-xl border {{ $dt['border'] }} {{ $dt['bg'] }} p-4">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    @svg('heroicon-o-academic-cap', 'w-5 h-5 '.$dt['fg'])
+                    <span class="text-sm font-semibold text-[var(--ui-secondary)]">Reifegrad</span>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white border border-[var(--ui-border)] text-[var(--ui-secondary)]">
+                    {{ $rd['declared_label'] }}@if($rd['frozen']) · gesperrt @endif
+                </span>
+                @if($rd['health'] !== null)
+                    <span class="text-xs text-[var(--ui-muted)]">Health <span class="font-semibold tabular-nums text-[var(--ui-secondary)]">{{ $rd['health'] }}</span>@if($rd['suggested_label']) → trägt „{{ $rd['suggested_label'] }}"@endif</span>
+                @endif
+                <span class="ml-auto inline-flex items-center gap-1 text-xs font-medium {{ $dt['fg'] }}">
+                    @svg($dt['icon'], 'w-4 h-4')
+                    {{ ['aligned' => 'passt', 'promote' => 'Hochstufung prüfen', 'demote' => 'Rückstufung prüfen', 'undeclared' => 'nicht deklariert', 'hold' => 'gehalten', 'no_data' => 'keine Messung'][$rd['delta']] ?? $rd['delta'] }}
+                </span>
+            </div>
+            <p class="mt-1.5 text-xs {{ $dt['fg'] }}">{{ $rd['message'] }}</p>
+        </div>
+
         @if(!$latest)
             <div class="rounded-xl border border-[var(--ui-border)] bg-white p-16 text-center">
                 <div class="mx-auto w-14 h-14 rounded-full bg-zinc-100 flex items-center justify-center mb-3">
