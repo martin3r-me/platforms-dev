@@ -120,6 +120,17 @@ class DevPackage extends Model implements HasChildContextRelations, HasDisplayNa
     }
 
     /**
+     * Deklarierter Reifegrad des Moduls, an das dieses Package gebunden ist
+     * (über module_key → Core-Registry). Nicht gemappt → Undeclared.
+     */
+    public function moduleMaturity(): \Platform\Core\Modules\ModuleMaturity
+    {
+        return $this->module_key
+            ? \Platform\Core\PlatformCore::moduleMaturity($this->module_key)
+            : \Platform\Core\Modules\ModuleMaturity::Undeclared;
+    }
+
+    /**
      * The board where incoming feature requests land. Null if the package has
      * no inbox board yet (created lazily via DevPackageService).
      */

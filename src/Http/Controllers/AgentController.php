@@ -357,6 +357,13 @@ class AgentController extends Controller
 
     protected function issuePayload(DevIssue $issue, DevPackage $package, int $workerId, bool $resume = false): array
     {
+        // Reifegrad als Haltungs-Kontext: Snapshot = unter welchem Grad das Ticket
+        // entstand; current = wie das Modul jetzt steht (maßgeblich fürs Verhalten).
+        $snapshot = $issue->maturity ?? \Platform\Core\Modules\ModuleMaturity::Undeclared;
+        $current = $package->moduleMaturity();
+        $frozen = $package->module_key ? \Platform\Core\PlatformCore::moduleFrozen($package->module_key) : false;
+        $posture = $frozen ? 'frozen' : ($current->isHardened() ? 'hardened' : ($current->isFluid() ? 'fluid' : 'open'));
+
         return [
             'id' => $issue->id,
             'uuid' => $issue->uuid,
@@ -370,6 +377,12 @@ class AgentController extends Controller
             'package_name' => $package->name,
             'github_repo' => $package->github_repo_full_name,
             'labels' => $issue->labels,
+            // Reifegrad: Haltung wählen (fluid = schnell/spezifisch, hardened = abwärtskompatibel/gated, frozen = nicht anfassen)
+            'maturity' => $snapshot->value,
+            'maturity_label' => $snapshot->label(),
+            'maturity_current' => $current->value,
+            'module_frozen' => $frozen,
+            'posture' => $posture,
             // Empfänger für Rückfragen/Meldungen (Package-Verantwortlicher) — fürs Comms-Panel.
             'responsible_name' => optional(\Platform\Core\Models\User::find($this->packageResponsibleId($issue)))->name,
             // Resume-Signal: gemerkte Session + Branch → Worker setzt fort statt neu.

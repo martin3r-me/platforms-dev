@@ -34,6 +34,7 @@ class DevIssue extends Model
         'story_points',
         'status',
         'labels',
+        'maturity',
         'acceptance_criteria',
         'user_in_charge_id',
         'order',
@@ -55,6 +56,7 @@ class DevIssue extends Model
     protected $casts = [
         'priority' => IssuePriority::class,
         'story_points' => IssueStoryPoints::class,
+        'maturity' => \Platform\Core\Modules\ModuleMaturity::class,
         'labels' => 'array',
         'acceptance_criteria' => 'array',
         'is_done' => 'boolean',
@@ -74,6 +76,13 @@ class DevIssue extends Model
                     $uuid = UuidV7::generate();
                 } while (self::where('uuid', $uuid)->exists());
                 $model->uuid = $uuid;
+            }
+
+            // Reifegrad-Snapshot: unter welchem Modul-Reifegrad entsteht das Ticket.
+            // Einmal beim Anlegen festgehalten; spätere Modul-Reife ändert ihn nicht.
+            if (empty($model->maturity) && $model->dev_board_id) {
+                $package = DevBoard::with('package')->find($model->dev_board_id)?->package;
+                $model->maturity = $package?->moduleMaturity()->value;
             }
         });
     }
