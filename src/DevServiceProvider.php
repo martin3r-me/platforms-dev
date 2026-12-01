@@ -51,7 +51,7 @@ class DevServiceProvider extends ServiceProvider
                 'key'        => 'dev',
                 'title'      => 'Dev',
                 'group'      => 'dev',
-                'maturity'   => 'v1',
+                'maturity'   => 'beta',
                 'routing'    => config('dev.routing'),
                 'guard'      => config('dev.guard'),
                 'navigation' => config('dev.navigation'),
