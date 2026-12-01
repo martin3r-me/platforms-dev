@@ -362,7 +362,9 @@ class AgentController extends Controller
         $snapshot = $issue->maturity ?? \Platform\Core\Modules\ModuleMaturity::Undeclared;
         $current = $package->moduleMaturity();
         $frozen = $package->module_key ? \Platform\Core\PlatformCore::moduleFrozen($package->module_key) : false;
-        $posture = $frozen ? 'frozen' : ($current->isHardened() ? 'hardened' : ($current->isFluid() ? 'fluid' : 'open'));
+        // Unbekannt (undeclared) und Auslaufend → vorsichtig behandeln (hardened):
+        // bei Unwissen lieber nichts brechen. Nur explizit fluid erlaubt freies Bauen.
+        $posture = $frozen ? 'frozen' : ($current->isFluid() ? 'fluid' : 'hardened');
 
         return [
             'id' => $issue->id,
